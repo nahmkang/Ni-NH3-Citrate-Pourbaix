@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ni–NH₃–Citrate Pourbaix Diagram</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+         color: #2C2C2A; background: #f5f4f0; padding: 1.5rem; max-width: 920px; margin: 0 auto; }
+  h1 { font-size: 18px; font-weight: 500; margin: 0 0 1rem; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px,1fr));
+              gap: 14px; background: white; padding: 1rem; border-radius: 10px; margin-bottom: 1rem;
+              border: 0.5px solid rgba(0,0,0,0.15); }
+  .ctl { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 13px; color: #5F5E5A; }
+  .rowin { display: flex; align-items: center; gap: 8px; }
+  input[type=range] { flex: 1; }
+  .out { font-size: 13px; font-weight: 500; min-width: 64px; text-align: left; }
+  select { font-size: 13px; padding: 6px 8px; border-radius: 6px; border: 0.5px solid rgba(0,0,0,0.2); }
+  .check { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  canvas { display: block; width: 100%; height: auto; background: white;
+           border: 0.5px solid rgba(0,0,0,0.15); border-radius: 10px; }
+  button { font-size: 13px; padding: 8px 14px; background: white;
+           border: 0.5px solid rgba(0,0,0,0.2); border-radius: 6px; cursor: pointer; }
+  .info { font-size: 12px; color: #5F5E5A; margin-top: 0.5rem; }
+</style>
+</head>
+<body>
+<h1>Ni–NH₃–Citrate–H₂O Pourbaix diagram (25 °C)</h1>
+<div class="controls">
+  <div class="ctl">
+    <label>Total Ni concentration</label>
+    <div class="rowin"><input id="cNi" type="range" min="-4" max="1" value="-1" step="0.02"><span class="out" id="cNiOut">0.1 M</span></div>
+  </div>
+  <div class="ctl">
+    <label>Total citrate (H₃cit + …)</label>
+    <div class="rowin"><input id="cCit" type="range" min="-4" max="1" value="-0.52" step="0.02"><span class="out" id="cCitOut">0.3 M</span></div>
+  </div>
+  <div class="ctl">
+    <label>Total ammonia (NH₃ + NH₄⁺)</label>
+    <div class="rowin"><input id="cN" type="range" min="-4" max="1" value="0.176" step="0.02"><span class="out" id="cNOut">1.5 M</span></div>
+  </div>
+  <div class="ctl">
+    <label>Reference electrode</label>
+    <select id="ref">
+      <option value="0">SHE (0 V)</option>
+      <option value="0.241">SCE (+0.241 V)</option>
+      <option value="0.197">Ag/AgCl sat. KCl (+0.197 V)</option>
+      <option value="0.210">Ag/AgCl 3M KCl (+0.210 V)</option>
+      <option value="0.109">Hg/HgO 1M NaOH (+0.109 V)</option>
+      <option value="RHE">RHE</option>
+    </select>
+  </div>
+  <div class="ctl" style="justify-content:flex-end">
+    <label class="check"><input id="water" type="checkbox" checked> Water lines</label>
+    <label class="check"><input id="paper" type="checkbox"> Paper mode</label>
+  </div>
+</div>
+<canvas id="cv" width="880" height="560"></canvas>
+<div style="margin-top:8px"><button id="png">Generate PNG</button> <span class="info" id="info"></span></div>
+<div id="pngOut" style="margin-top:8px"></div>
+<details style="margin-top:1rem; font-size:13px; background:white; padding:0.75rem 1rem; border:0.5px solid rgba(0,0,0,0.15); border-radius:8px" open>
+<summary style="cursor:pointer; font-weight:500">All Nernst equations used in this diagram</summary>
+<p style="margin:0.5rem 0 0.25rem; color:#5F5E5A">S = 0.05916 V (RT·ln10/F at 25 °C). Activities of solids = 1; activities of dissolved species are computed from the speciation solver. Effective pH-slope of each D-line changes at every ligand pKa, see Step 2.5.c of the Pourbaix skill.</p>
+
+<h4 style="margin:0.75rem 0 0.25rem; font-size:13px">Floor (A-lines, → Ni metal)</h4>
+<table style="width:100%; border-collapse:collapse; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px">
+<thead style="background:#f5f4f0"><tr><th style="text-align:left; padding:4px 6px; border-bottom:0.5px solid rgba(0,0,0,0.15)">Line</th><th style="text-align:left; padding:4px 6px; border-bottom:0.5px solid rgba(0,0,0,0.15)">Half-reaction</th><th style="text-align:left; padding:4px 6px; border-bottom:0.5px solid rgba(0,0,0,0.15)">E° (V)</th><th style="text-align:left; padding:4px 6px; border-bottom:0.5px solid rgba(0,0,0,0.15)">Nernst expression</th></tr></thead>
+<tbody>
+<tr><td style="padding:3px 6px">A0</td><td style="padding:3px 6px">Ni²⁺ + 2e⁻ → Ni</td><td style="padding:3px 6px">−0.2405</td><td style="padding:3px 6px">E = −0.2405 + (S/2)·log[Ni²⁺]</td></tr>
+<tr><td style="padding:3px 6px">Ac1</td><td style="padding:3px 6px">NiH₂cit⁺ + 2e⁻ → Ni + H₂cit⁻</td><td style="padding:3px 6px">−0.2849</td><td style="padding:3px 6px">E = −0.2849 + (S/2)·log([NiH₂cit⁺]/[H₂cit⁻])</td></tr>
+<tr><td style="padding:3px 6px">Ac2</td><td style="padding:3px 6px">NiHCit + 2e⁻ → Ni + HCit²⁻</td><td style="padding:3px 6px">−0.3458</td><td style="padding:3px 6px">E = −0.3458 + (S/2)·log([NiHCit]/[HCit²⁻])</td></tr>
+<tr><td style="padding:3px 6px">Ac3</td><td style="padding:3px 6px">NiCit⁻ + 2e⁻ → Ni + Cit³⁻</td><td style="padding:3px 6px">−0.4019</td><td style="padding:3px 6px">E = −0.4019 + (S/2)·log([NiCit⁻]/[Cit³⁻])</td></tr>
+<tr><td style="padding:3px 6px">Ac4</td><td style="padding:3px 6px">NiCit₂⁴⁻ + 2e⁻ → Ni + 2Cit³⁻</td><td style="padding:3px 6px">−0.4925</td><td style="padding:3px 6px">E = −0.4925 + (S/2)·log([NiCit₂⁴⁻]/[Cit³⁻]²)</td></tr>
+<tr><td style="padding:3px 6px">An1</td><td style="padding:3px 6px">Ni(NH₃)²⁺ + 2e⁻ → Ni + NH₃</td><td style="padding:3px 6px">−0.3236</td><td style="padding:3px 6px">E = −0.3236 + (S/2)·(log[Ni(NH₃)²⁺] − log[NH₃])</td></tr>
+<tr><td style="padding:3px 6px">An2</td><td style="padding:3px 6px">Ni(NH₃)₂²⁺ + 2e⁻ → Ni + 2NH₃</td><td style="padding:3px 6px">−0.3908</td><td style="padding:3px 6px">E = −0.3908 + (S/2)·(log[Ni(NH₃)₂²⁺] − 2·log[NH₃])</td></tr>
+<tr><td style="padding:3px 6px">An3</td><td style="padding:3px 6px">Ni(NH₃)₃²⁺ + 2e⁻ → Ni + 3NH₃</td><td style="padding:3px 6px">−0.4431</td><td style="padding:3px 6px">E = −0.4431 + (S/2)·(log[Ni(NH₃)₃²⁺] − 3·log[NH₃])</td></tr>
+<tr><td style="padding:3px 6px">An4</td><td style="padding:3px 6px">Ni(NH₃)₄²⁺ + 2e⁻ → Ni + 4NH₃</td><td style="padding:3px 6px">−0.4807</td><td style="padding:3px 6px">E = −0.4807 + (S/2)·(log[Ni(NH₃)₄²⁺] − 4·log[NH₃])</td></tr>
+<tr><td style="padding:3px 6px">An5</td><td style="padding:3px 6px">Ni(NH₃)₅²⁺ + 2e⁻ → Ni + 5NH₃</td><td style="padding:3px 6px">−0.5046</td><td style="padding:3px 6px">E = −0.5046 + (S/2)·(log[Ni(NH₃)₅²⁺] − 5·log[NH₃])</td></tr>
+<tr><td style="padding:3px 6px">An6</td><td style="padding:3px 6px">Ni(NH₃)₆²⁺ + 2e⁻ → Ni + 6NH₃</td><td style="padding:3px 6px">−0.5090</td><td style="padding:3px 6px">E = −0.5090 + (S/2)·(log[Ni(NH₃)₆²⁺] − 6·log[NH₃])</td></tr>
+<tr><td style="padding:3px 6px">B</td><td style="padding:3px 6px">Ni(OH)₂ + 2H⁺ + 2e⁻ → Ni + 2H₂O</td><td style="padding:3px 6px">+0.1098</td><td style="padding:3px 6px">E = 0.1098 − S·pH</td></tr>
+</tbody>
+</table>
+
+<h4 style="margin:0.75rem 0 0.25rem; font-size:13px">Roof (D-lines, → Ni(OH)₃)</h4>
+<table style="width:100%; border-collapse:collapse; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px">
+<thead style="background:#f5f4f0"><tr><th style="text-align:left; padding:4px 6px; border-bottom:0.5px solid rgba(0,0,0,0.15)">Line</th><th style="text-align:left; padding:4px 6px; border-bottom:0.5px solid rgba(0,0,0,0.15)">Half-reaction</th><th style="text-align:left; padding:4px 6px; border-bottom:0.5px solid rgba(0,0,0,0.15)">E° (V)</th><th style="text-align:left; padding:4px 6px; border-bottom:0.5px solid rgba(0,0,0,0.15)">Nernst expression</th></tr></thead>
+<tbody>
+<tr><td style="padding:3px 6px">D0</td><td style="padding:3px 6px">Ni(OH)₃ + 3H⁺ + e⁻ → Ni²⁺ + 3H₂O</td><td style="padding:3px 6px">+2.2389</td><td style="padding:3px 6px">E = 2.2389 − 3S·pH − S·log[Ni²⁺]</td></tr>
+<tr><td style="padding:3px 6px">Dc1</td><td style="padding:3px 6px">Ni(OH)₃ + 3H⁺ + H₂cit⁻ + e⁻ → NiH₂cit⁺ + 3H₂O</td><td style="padding:3px 6px">+2.1976</td><td style="padding:3px 6px">E = 2.1976 − 3S·pH + S·log[H₂cit⁻] − S·log[NiH₂cit⁺]</td></tr>
+<tr><td style="padding:3px 6px">Dc2</td><td style="padding:3px 6px">Ni(OH)₃ + 3H⁺ + HCit²⁻ + e⁻ → NiHCit + 3H₂O</td><td style="padding:3px 6px">+2.4495</td><td style="padding:3px 6px">E = 2.4495 − 3S·pH + S·log[HCit²⁻] − S·log[NiHCit]</td></tr>
+<tr><td style="padding:3px 6px">Dc3</td><td style="padding:3px 6px">Ni(OH)₃ + 3H⁺ + Cit³⁻ + e⁻ → NiCit⁻ + 3H₂O</td><td style="padding:3px 6px">+2.5619</td><td style="padding:3px 6px">E = 2.5619 − 3S·pH + S·log[Cit³⁻] − S·log[NiCit⁻]</td></tr>
+<tr><td style="padding:3px 6px">Dc4</td><td style="padding:3px 6px">Ni(OH)₃ + 3H⁺ + 2Cit³⁻ + e⁻ → NiCit₂⁴⁻ + 3H₂O</td><td style="padding:3px 6px">+2.7429</td><td style="padding:3px 6px">E = 2.7429 − 3S·pH + 2S·log[Cit³⁻] − S·log[NiCit₂⁴⁻]</td></tr>
+<tr><td style="padding:3px 6px">Dn1</td><td style="padding:3px 6px">Ni(OH)₃ + 3H⁺ + NH₃ + e⁻ → Ni(NH₃)²⁺ + 3H₂O</td><td style="padding:3px 6px">+2.4051</td><td style="padding:3px 6px">E = 2.4051 − 3S·pH + S·log[NH₃] − S·log[Ni(NH₃)²⁺]</td></tr>
+<tr><td style="padding:3px 6px">Dn2</td><td style="padding:3px 6px">Ni(OH)₃ + 3H⁺ + 2NH₃ + e⁻ → Ni(NH₃)₂²⁺ + 3H₂O</td><td style="padding:3px 6px">+2.5394</td><td style="padding:3px 6px">E = 2.5394 − 3S·pH + 2S·log[NH₃] − S·log[Ni(NH₃)₂²⁺]</td></tr>
+<tr><td style="padding:3px 6px">Dn3</td><td style="padding:3px 6px">Ni(OH)₃ + 3H⁺ + 3NH₃ + e⁻ → Ni(NH₃)₃²⁺ + 3H₂O</td><td style="padding:3px 6px">+2.6442</td><td style="padding:3px 6px">E = 2.6442 − 3S·pH + 3S·log[NH₃] − S·log[Ni(NH₃)₃²⁺]</td></tr>
+<tr><td style="padding:3px 6px">Dn4</td><td style="padding:3px 6px">Ni(OH)₃ + 3H⁺ + 4NH₃ + e⁻ → Ni(NH₃)₄²⁺ + 3H₂O</td><td style="padding:3px 6px">+2.7194</td><td style="padding:3px 6px">E = 2.7194 − 3S·pH + 4S·log[NH₃] − S·log[Ni(NH₃)₄²⁺]</td></tr>
+<tr><td style="padding:3px 6px">Dn5</td><td style="padding:3px 6px">Ni(OH)₃ + 3H⁺ + 5NH₃ + e⁻ → Ni(NH₃)₅²⁺ + 3H₂O</td><td style="padding:3px 6px">+2.7673</td><td style="padding:3px 6px">E = 2.7673 − 3S·pH + 5S·log[NH₃] − S·log[Ni(NH₃)₅²⁺]</td></tr>
+<tr><td style="padding:3px 6px">Dn6</td><td style="padding:3px 6px">Ni(OH)₃ + 3H⁺ + 6NH₃ + e⁻ → Ni(NH₃)₆²⁺ + 3H₂O</td><td style="padding:3px 6px">+2.7762</td><td style="padding:3px 6px">E = 2.7762 − 3S·pH + 6S·log[NH₃] − S·log[Ni(NH₃)₆²⁺]</td></tr>
+<tr><td style="padding:3px 6px">C</td><td style="padding:3px 6px">Ni(OH)₃ + H⁺ + e⁻ → Ni(OH)₂ + H₂O</td><td style="padding:3px 6px">+1.308</td><td style="padding:3px 6px">E = 1.308 − S·pH</td></tr>
+</tbody>
+</table>
+
+<h4 style="margin:0.75rem 0 0.25rem; font-size:13px">Ligand acid–base equilibria (pH-only, vertical lines on the diagram)</h4>
+<table style="width:100%; border-collapse:collapse; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px">
+<thead style="background:#f5f4f0"><tr><th style="text-align:left; padding:4px 6px; border-bottom:0.5px solid rgba(0,0,0,0.15)">Equilibrium</th><th style="text-align:left; padding:4px 6px; border-bottom:0.5px solid rgba(0,0,0,0.15)">pKa</th></tr></thead>
+<tbody>
+<tr><td style="padding:3px 6px">H₃cit ⇌ H₂cit⁻ + H⁺</td><td style="padding:3px 6px">2.95</td></tr>
+<tr><td style="padding:3px 6px">H₂cit⁻ ⇌ HCit²⁻ + H⁺</td><td style="padding:3px 6px">4.38</td></tr>
+<tr><td style="padding:3px 6px">HCit²⁻ ⇌ Cit³⁻ + H⁺</td><td style="padding:3px 6px">5.82</td></tr>
+<tr><td style="padding:3px 6px">NH₄⁺ ⇌ NH₃ + H⁺</td><td style="padding:3px 6px">9.25</td></tr>
+</tbody>
+</table>
+
+<h4 style="margin:0.75rem 0 0.25rem; font-size:13px">Ni-ligand formation constants used</h4>
+<table style="width:100%; border-collapse:collapse; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px">
+<thead style="background:#f5f4f0"><tr><th style="text-align:left; padding:4px 6px; border-bottom:0.5px solid rgba(0,0,0,0.15)">Equilibrium</th><th style="text-align:left; padding:4px 6px; border-bottom:0.5px solid rgba(0,0,0,0.15)">log K or log β</th></tr></thead>
+<tbody>
+<tr><td style="padding:3px 6px">Ni²⁺ + H₂cit⁻ ⇌ NiH₂cit⁺</td><td style="padding:3px 6px">1.5</td></tr>
+<tr><td style="padding:3px 6px">Ni²⁺ + HCit²⁻ ⇌ NiHCit</td><td style="padding:3px 6px">3.56</td></tr>
+<tr><td style="padding:3px 6px">Ni²⁺ + Cit³⁻ ⇌ NiCit⁻</td><td style="padding:3px 6px">5.46</td></tr>
+<tr><td style="padding:3px 6px">Ni²⁺ + 2 Cit³⁻ ⇌ NiCit₂⁴⁻ (log β₂)</td><td style="padding:3px 6px">8.52</td></tr>
+<tr><td style="padding:3px 6px">Ni²⁺ + n NH₃ ⇌ Ni(NH₃)ₙ²⁺ (log βₙ, n = 1…6)</td><td style="padding:3px 6px">2.81 / 5.08 / 6.85 / 8.12 / 8.93 / 9.08</td></tr>
+<tr><td style="padding:3px 6px">Ni(OH)₂ ⇌ Ni²⁺ + 2 OH⁻ (Ksp)</td><td style="padding:3px 6px">−16.16 (Ksp = 6.96×10⁻¹⁷)</td></tr>
+</tbody>
+</table>
+</details>
+<script>
+(function(){
+  const S = 0.05916;
+  // Citrate
+  const pKa_c = [2.95, 4.38, 5.82];
+  const logK_NiH2Cit = 1.5, logK_NiHCit = 3.56, logK_NiCit = 5.46, logb_NiCit2 = 8.52;
+  // Ammonia
+  const pKa_NH4 = 9.25;
+  const logBeta = [0, 2.81, 5.08, 6.85, 8.12, 8.93, 9.08];
+  // Solid
+  const Ksp = 6.96e-17;
+  // E0
+  const E0_A0=-0.2405, E0_B=0.1098;
+  const E0_D0= 2.2389, E0_C=1.308;
+
+  function fmtConc(M){
+    if (M >= 1)    return (M < 10 ? Math.round(M*100)/100 : Math.round(M*10)/10)+' M';
+    if (M >= 0.01) return (Math.round(M*1000)/1000)+' M';
+    if (M >= 1e-3) return (Math.round(M*100000)/100)+' mM';
+    if (M >= 1e-6) return (Math.round(M*1e8)/100)+' µM';
+    return (Math.round(M*1e11)/100)+' nM';
+  }
+
+  function citAlphas(pH){
+    const h = Math.pow(10,-pH);
+    const K1=Math.pow(10,-pKa_c[0]),K2=Math.pow(10,-pKa_c[1]),K3=Math.pow(10,-pKa_c[2]);
+    const r3=1,r2=h/K3,r1=h*h/(K2*K3),r0=h*h*h/(K1*K2*K3);
+    const D=r0+r1+r2+r3;
+    return {a3:r3/D,a2:r2/D,a1:r1/D,a0:r0/D};
+  }
+
+  // 2D solver: outer bisect on log[NH3], inner bisect on log[Cit3-]
+  function speciate(pH, C_Ni, C_Cit, C_N){
+    const al  = citAlphas(pH);
+    const h   = Math.pow(10,-pH);
+    const OH  = 1e-14/h;
+    const Ka_N = Math.pow(10,-pKa_NH4);
+    const K_NiH2C = Math.pow(10, logK_NiH2Cit);
+    const K_NiHC  = Math.pow(10, logK_NiHCit);
+    const K_NiC   = Math.pow(10, logK_NiCit);
+    const b_NiC2  = Math.pow(10, logb_NiCit2);
+    const bN = logBeta.map(x => Math.pow(10, x));
+
+    function denomNi(NH3, cit3){
+      const HCit2 = (al.a2/al.a3)*cit3;
+      const H2Cit = (al.a1/al.a3)*cit3;
+      let d = 1;
+      d += K_NiH2C*H2Cit + K_NiHC*HCit2 + K_NiC*cit3 + b_NiC2*cit3*cit3;
+      for (let n=1; n<=6; n++) d += bN[n]*Math.pow(NH3, n);
+      return d;
+    }
+    function citResidual(log_cit3, NH3){
+      const cit3 = Math.pow(10, log_cit3);
+      const HCit2 = (al.a2/al.a3)*cit3, H2Cit = (al.a1/al.a3)*cit3;
+      const Ni2 = C_Ni / denomNi(NH3, cit3);
+      const free = cit3 / al.a3;
+      const bound = K_NiH2C*Ni2*H2Cit + K_NiHC*Ni2*HCit2 + K_NiC*Ni2*cit3 + 2*b_NiC2*Ni2*cit3*cit3;
+      return (free + bound) - C_Cit;
+    }
+    function solveCit(NH3){
+      let lo=-40, hi=Math.log10(Math.max(C_Cit,1e-30))+1;
+      let flo=citResidual(lo,NH3), fhi=citResidual(hi,NH3);
+      let t=0; while (fhi<0 && t<5){ hi+=2; fhi=citResidual(hi,NH3); t++; }
+      if (flo*fhi>0) return null;
+      for (let it=0; it<40; it++){
+        const mid=0.5*(lo+hi), fm=citResidual(mid,NH3);
+        if (fm<0){lo=mid;flo=fm;} else {hi=mid;fhi=fm;}
+        if (hi-lo<1e-9) break;
+      }
+      return Math.pow(10, 0.5*(lo+hi));
+    }
+    function ammoniaResidual(NH3){
+      const cit3 = solveCit(NH3);
+      if (cit3 === null) return null;
+      const Ni2 = C_Ni / denomNi(NH3, cit3);
+      const NH4 = NH3 * h / Ka_N;
+      let boundN = 0;
+      for (let n=1; n<=6; n++) boundN += n * bN[n] * Ni2 * Math.pow(NH3, n);
+      return { residual: (NH3 + NH4 + boundN) - C_N, cit3, Ni2 };
+    }
+    let loN=-40, hiN=Math.log10(Math.max(C_N,1e-30))+1;
+    let resL = ammoniaResidual(Math.pow(10,loN));
+    let resH = ammoniaResidual(Math.pow(10,hiN));
+    if (!resL||!resH) return null;
+    let fL = resL.residual, fH = resH.residual, t=0;
+    while (fH < 0 && t < 5){ hiN += 2; resH = ammoniaResidual(Math.pow(10,hiN)); if (!resH) return null; fH = resH.residual; t++; }
+    if (fL*fH > 0) return null;
+    let resM;
+    for (let it=0; it<40; it++){
+      const mN = 0.5*(loN+hiN);
+      resM = ammoniaResidual(Math.pow(10, mN));
+      if (!resM) return null;
+      if (resM.residual<0){loN=mN;fL=resM.residual;} else {hiN=mN;fH=resM.residual;}
+      if (hiN-loN<1e-9) break;
+    }
+    const NH3 = Math.pow(10, 0.5*(loN+hiN));
+    const f = ammoniaResidual(NH3);
+    if (!f) return null;
+    const cit3 = f.cit3;
+    const Ni2_u = f.Ni2;
+    const HCit2 = (al.a2/al.a3)*cit3, H2Cit = (al.a1/al.a3)*cit3;
+    const Q = Ni2_u*OH*OH;
+    const solid = Q > Ksp;
+    const scale = solid ? Ksp/Q : 1;
+    const Ni2 = Ni2_u * scale;
+    return {
+      Ni2,
+      NiH2cit: K_NiH2C*Ni2*H2Cit,
+      NiHCit:  K_NiHC *Ni2*HCit2,
+      NiCit:   K_NiC  *Ni2*cit3,
+      NiCit2:  b_NiC2 *Ni2*cit3*cit3,
+      NiNH3_1: bN[1]*Ni2*NH3,
+      NiNH3_2: bN[2]*Ni2*Math.pow(NH3,2),
+      NiNH3_3: bN[3]*Ni2*Math.pow(NH3,3),
+      NiNH3_4: bN[4]*Ni2*Math.pow(NH3,4),
+      NiNH3_5: bN[5]*Ni2*Math.pow(NH3,5),
+      NiNH3_6: bN[6]*Ni2*Math.pow(NH3,6),
+      NH3, NH4: NH3*h/Ka_N, HCit2, H2Cit, Cit3:cit3,
+      solid, pH
+    };
+  }
+
+  // 11 dissolved species
+  const speciesKey  = ['Ni2+','NiH2cit+','NiHCit','NiCit-','NiCit24-',
+                       'NiNH3_1','NiNH3_2','NiNH3_3','NiNH3_4','NiNH3_5','NiNH3_6'];
+  const speciesProp = ['Ni2','NiH2cit','NiHCit','NiCit','NiCit2',
+                       'NiNH3_1','NiNH3_2','NiNH3_3','NiNH3_4','NiNH3_5','NiNH3_6'];
+  const labelMap = {
+    'Ni':'Ni', 'Ni2+':'Ni²⁺',
+    'NiH2cit+':'NiH₂cit⁺','NiHCit':'NiHCit','NiCit-':'NiCit⁻','NiCit24-':'NiCit₂⁴⁻',
+    'NiNH3_1':'Ni(NH₃)²⁺','NiNH3_2':'Ni(NH₃)₂²⁺','NiNH3_3':'Ni(NH₃)₃²⁺',
+    'NiNH3_4':'Ni(NH₃)₄²⁺','NiNH3_5':'Ni(NH₃)₅²⁺','NiNH3_6':'Ni(NH₃)₆²⁺',
+    'Ni(OH)2':'Ni(OH)₂','Ni(OH)3':'Ni(OH)₃'
+  };
+  // Balanced palette: blue (Ni²⁺) → green→teal→blue gradient (citrate complexes, deeper as coordination grows)
+  // → light yellow→peach→pink (ammine complexes). Every band kept light enough for dark text to read.
+  const regionColor = {
+    'Ni':       '#E8E6DC',
+    'Ni2+':     '#CFE0F4',  // soft blue
+    'NiH2cit+': '#E3EFD3',  // very light green
+    'NiHCit':   '#BDDEC0',  // light green
+    'NiCit-':   '#9FD3CC',  // green-teal
+    'NiCit24-': '#8AC4D5',  // light blue-teal
+    'NiNH3_1':  '#FBE8C9',  // light cream-yellow
+    'NiNH3_2':  '#F9D6B0',  // soft peach
+    'NiNH3_3':  '#F5C2A1',  // peach
+    'NiNH3_4':  '#F1AE9D',  // coral peach
+    'NiNH3_5':  '#EC9CA8',  // soft pink
+    'NiNH3_6':  '#E089B7',  // pink-magenta
+    'Ni(OH)2':  '#EDE2D2',  // warm grey-tan (less red)
+    'Ni(OH)3':  '#E9B79E'   // soft terracotta, lighter
+  };
+
+  function dominantNi(sp){
+    if (sp.solid) return 'Ni(OH)2';
+    let bi = 0, bv = sp[speciesProp[0]];
+    for (let i=1; i<speciesProp.length; i++){
+      if (sp[speciesProp[i]] > bv){ bv = sp[speciesProp[i]]; bi = i; }
+    }
+    return speciesKey[bi];
+  }
+
+  // Nernst E for each species (used for the boundary lines of the dominant species)
+  function E_floor_for(sp, name){
+    const C = {
+      'Ni2+':sp.Ni2,'NiH2cit+':sp.NiH2cit,'NiHCit':sp.NiHCit,'NiCit-':sp.NiCit,'NiCit24-':sp.NiCit2,
+      'NiNH3_1':sp.NiNH3_1,'NiNH3_2':sp.NiNH3_2,'NiNH3_3':sp.NiNH3_3,'NiNH3_4':sp.NiNH3_4,'NiNH3_5':sp.NiNH3_5,'NiNH3_6':sp.NiNH3_6
+    }[name];
+    const cL = Math.log10(Math.max(C,1e-30));
+    // Citrate complexes
+    if (name==='Ni2+')     return E0_A0 + (S/2)*cL;
+    if (name==='NiH2cit+') return E0_A0 + (S/2)*(cL - logK_NiH2Cit - Math.log10(Math.max(sp.H2Cit,1e-30)));
+    if (name==='NiHCit')   return E0_A0 + (S/2)*(cL - logK_NiHCit  - Math.log10(Math.max(sp.HCit2,1e-30)));
+    if (name==='NiCit-')   return E0_A0 + (S/2)*(cL - logK_NiCit   - Math.log10(Math.max(sp.Cit3,1e-30)));
+    if (name==='NiCit24-') return E0_A0 + (S/2)*(cL - logb_NiCit2  - 2*Math.log10(Math.max(sp.Cit3,1e-30)));
+    // NH3 complexes
+    const n = parseInt(name.split('_')[1]);
+    return E0_A0 + (S/2)*(cL - logBeta[n] - n*Math.log10(Math.max(sp.NH3,1e-30)));
+  }
+  function E_roof_for(sp, name, pH){
+    const C = {
+      'Ni2+':sp.Ni2,'NiH2cit+':sp.NiH2cit,'NiHCit':sp.NiHCit,'NiCit-':sp.NiCit,'NiCit24-':sp.NiCit2,
+      'NiNH3_1':sp.NiNH3_1,'NiNH3_2':sp.NiNH3_2,'NiNH3_3':sp.NiNH3_3,'NiNH3_4':sp.NiNH3_4,'NiNH3_5':sp.NiNH3_5,'NiNH3_6':sp.NiNH3_6
+    }[name];
+    const cL = Math.log10(Math.max(C,1e-30));
+    if (name==='Ni2+')     return E0_D0 - 3*S*pH - S*cL;
+    if (name==='NiH2cit+') return E0_D0 - 3*S*pH + S*logK_NiH2Cit + S*Math.log10(Math.max(sp.H2Cit,1e-30)) - S*cL;
+    if (name==='NiHCit')   return E0_D0 - 3*S*pH + S*logK_NiHCit  + S*Math.log10(Math.max(sp.HCit2,1e-30)) - S*cL;
+    if (name==='NiCit-')   return E0_D0 - 3*S*pH + S*logK_NiCit   + S*Math.log10(Math.max(sp.Cit3,1e-30))  - S*cL;
+    if (name==='NiCit24-') return E0_D0 - 3*S*pH + S*logb_NiCit2  + 2*S*Math.log10(Math.max(sp.Cit3,1e-30)) - S*cL;
+    const n = parseInt(name.split('_')[1]);
+    return E0_D0 - 3*S*pH + S*logBeta[n] + n*S*Math.log10(Math.max(sp.NH3,1e-30)) - S*cL;
+  }
+
+  function E_floor_line(pH, sp){
+    if (sp.solid) return E0_B - S*pH;
+    return E_floor_for(sp, dominantNi(sp));
+  }
+  function E_roof_line(pH, sp){
+    if (sp.solid) return E0_C - S*pH;
+    return E_roof_for(sp, dominantNi(sp), pH);
+  }
+
+  const cv = document.getElementById('cv');
+  const PADL=70, PADR=24, PADT=72, PADB=52;
+  const PH_MIN=0, PH_MAX=14, E_MIN=-1.0, E_MAX=2.6;
+  function x(pH,w){return PADL+(pH-PH_MIN)/(PH_MAX-PH_MIN)*(w-PADL-PADR);}
+  function y(E,h){return PADT+(E_MAX-E)/(E_MAX-E_MIN)*(h-PADT-PADB);}
+  function pHfromPx(px,w){return PH_MIN+(px-PADL)/(w-PADL-PADR)*(PH_MAX-PH_MIN);}
+
+  function findTransitions(C_Ni, C_Cit, C_N){
+    const N = 421;
+    const xs=[], doms=[];
+    for (let i=0;i<N;i++){
+      const pH = PH_MIN + i*(PH_MAX-PH_MIN)/(N-1);
+      const s = speciate(pH, C_Ni, C_Cit, C_N);
+      if (!s){ xs.push(pH); doms.push(null); continue; }
+      xs.push(pH); doms.push(s.solid?'Ni(OH)2':dominantNi(s));
+    }
+    const raw=[];
+    for (let i=1;i<doms.length;i++){
+      if (doms[i] !== doms[i-1] && doms[i] && doms[i-1]){
+        let lo=xs[i-1], hi=xs[i]; const dlo=doms[i-1];
+        for (let b=0; b<20; b++){
+          const mid=0.5*(lo+hi); const s=speciate(mid, C_Ni, C_Cit, C_N);
+          if (!s) break;
+          const dm = s.solid?'Ni(OH)2':dominantNi(s);
+          if (dm===dlo) lo=mid; else hi=mid;
+        }
+        raw.push({pH:0.5*(lo+hi), from:doms[i-1], to:doms[i]});
+      }
+    }
+    const t=[]; for (const r of raw){ if (t.length && Math.abs(r.pH - t[t.length-1].pH) < 0.04) continue; t.push(r); }
+    return t;
+  }
+
+  function draw(targetCv){
+    const w = targetCv.width, h = targetCv.height;
+    const c = targetCv.getContext('2d');
+    c.setTransform(1,0,0,1,0,0);
+    const C_Ni  = Math.pow(10, parseFloat(document.getElementById('cNi').value));
+    const C_Cit = Math.pow(10, parseFloat(document.getElementById('cCit').value));
+    const C_N   = Math.pow(10, parseFloat(document.getElementById('cN').value));
+    const paper = document.getElementById('paper').checked;
+    const showWater = document.getElementById('water').checked;
+    const refSel = document.getElementById('ref');
+    const offRef = refSel.value === 'RHE' ? null : parseFloat(refSel.value);
+    function ydisp(E_she, pH){ if (offRef===null) return y(E_she+S*pH,h); return y(E_she-offRef,h); }
+    c.fillStyle = '#FFFFFF'; c.fillRect(0,0,w,h);
+
+    const colDom   = new Array(w);
+    const colEf    = new Float64Array(w);
+    const colEr    = new Float64Array(w);
+    const colSolid = new Array(w);
+    for (let px=PADL; px<w-PADR; px++){
+      const pH = pHfromPx(px,w);
+      const s  = speciate(pH, C_Ni, C_Cit, C_N);
+      if (!s){
+        colDom[px] = null; colEf[px] = NaN; colEr[px] = NaN; colSolid[px] = false;
+        continue;
+      }
+      colSolid[px] = s.solid;
+      colDom[px]   = s.solid?'Ni(OH)2':dominantNi(s);
+      colEr[px]    = E_roof_line(pH, s);
+      colEf[px]    = E_floor_line(pH, s);
+    }
+
+    if (!paper){
+      for (let px=PADL; px<w-PADR; px++){
+        if (colDom[px] === null) continue;
+        const pH = pHfromPx(px,w);
+        const yTop = Math.max(ydisp(colEr[px], pH), PADT);
+        const yBot = Math.min(ydisp(colEf[px], pH), h-PADB);
+        c.fillStyle = regionColor['Ni(OH)3']; c.fillRect(px, PADT, 1, Math.max(0, yTop-PADT));
+        c.fillStyle = regionColor[colDom[px]]; c.fillRect(px, yTop, 1, Math.max(0, yBot-yTop));
+        c.fillStyle = regionColor['Ni']; c.fillRect(px, yBot, 1, Math.max(0, (h-PADB)-yBot));
+      }
+    }
+
+    const fontMain = paper ? 'serif' : '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+
+    // Top band: ligand-form markers (citrate states + ammonia state)
+    c.fillStyle = '#5F5E5A';
+    c.font = '500 12px '+fontMain;
+    c.textAlign='center'; c.textBaseline='middle';
+    const citBands = [
+      {lo:PH_MIN, hi:pKa_c[0], label:'H₃cit'},
+      {lo:pKa_c[0], hi:pKa_c[1], label:'H₂cit⁻'},
+      {lo:pKa_c[1], hi:pKa_c[2], label:'HCit²⁻'},
+      {lo:pKa_c[2], hi:PH_MAX, label:'Cit³⁻'}
+    ];
+    for (const b of citBands){
+      const xm = (x(b.lo,w)+x(b.hi,w))/2;
+      c.fillText(b.label, xm, PADT - 42);
+    }
+    c.fillText('NH₄⁺', (x(0,w)+x(pKa_NH4,w))/2, PADT - 18);
+    c.fillText('NH₃',  (x(pKa_NH4,w)+x(PH_MAX,w))/2, PADT - 18);
+    c.strokeStyle = '#B4B2A9'; c.lineWidth=1; c.setLineDash([3,3]);
+    for (const k of pKa_c){ const px=x(k,w); c.beginPath(); c.moveTo(px,PADT-54); c.lineTo(px,PADT-30); c.stroke(); }
+    { const px=x(pKa_NH4,w); c.beginPath(); c.moveTo(px,PADT-28); c.lineTo(px,PADT); c.stroke(); }
+    c.setLineDash([]);
+
+    // Frame + axes
+    c.strokeStyle='#2C2C2A'; c.fillStyle='#2C2C2A'; c.lineWidth=1.2;
+    c.strokeRect(PADL,PADT,w-PADL-PADR,h-PADT-PADB);
+    c.font='500 13px '+fontMain; c.textAlign='center'; c.textBaseline='top';
+    for (let p=0; p<=14; p++){
+      const xp=x(p,w);
+      c.beginPath(); c.moveTo(xp,h-PADB); c.lineTo(xp,h-PADB+5); c.stroke();
+      c.fillText(p.toString(),xp,h-PADB+8);
+    }
+    c.font='500 15px '+fontMain; c.fillText('pH',(PADL+w-PADR)/2,h-22);
+    c.font='500 13px '+fontMain; c.textAlign='right'; c.textBaseline='middle';
+    for (let e=-1.0; e<=2.6+1e-9; e+=0.2){
+      const yp=y(e,h);
+      c.beginPath(); c.moveTo(PADL-5,yp); c.lineTo(PADL,yp); c.stroke();
+      c.fillText(e.toFixed(1),PADL-8,yp);
+    }
+    c.save(); c.translate(20,(PADT+h-PADB)/2); c.rotate(-Math.PI/2);
+    c.textAlign='center'; c.textBaseline='middle'; c.font='500 15px '+fontMain;
+    const refLabel=refSel.value==='RHE'?'RHE':refSel.options[refSel.selectedIndex].text.split(' ')[0];
+    c.fillText('E vs '+refLabel+' / V',0,0); c.restore();
+
+    // Boundary lines (dominant species roof/floor)
+    c.lineWidth = 2; c.strokeStyle = '#791F1F';
+    for (const kind of ['floor','roof']){
+      let pen=false; c.beginPath();
+      for (let pH=PH_MIN; pH<=PH_MAX+1e-9; pH+=0.04){
+        const s = speciate(pH, C_Ni, C_Cit, C_N);
+        if (!s){ pen=false; continue; }
+        const E_she = (kind==='floor') ? E_floor_line(pH, s) : E_roof_line(pH, s);
+        const E_disp = offRef===null ? E_she + S*pH : E_she - offRef;
+        if (E_disp < E_MIN || E_disp > E_MAX){ pen=false; continue; }
+        const px = x(pH,w), py = y(E_disp,h);
+        if (!pen){ c.moveTo(px,py); pen=true; } else c.lineTo(px,py);
+      }
+      c.stroke();
+    }
+
+    // Dominance-transition verticals
+    const trs = findTransitions(C_Ni, C_Cit, C_N);
+    c.strokeStyle = '#791F1F'; c.lineWidth = 1.2; c.setLineDash([4,4]);
+    for (const t of trs){
+      const s = speciate(t.pH, C_Ni, C_Cit, C_N);
+      if (!s) continue;
+      const Ef = E_floor_line(t.pH, s), Er = E_roof_line(t.pH, s);
+      const yEf = ydisp(Ef, t.pH), yEr = ydisp(Er, t.pH);
+      const px = x(t.pH, w);
+      const yA = Math.max(yEr, PADT), yB = Math.min(yEf, h-PADB);
+      if (yB > yA){ c.beginPath(); c.moveTo(px,yA); c.lineTo(px,yB); c.stroke(); }
+    }
+    c.setLineDash([]);
+
+    // Water lines
+    if (showWater){
+      c.strokeStyle = paper ? '#444' : '#185FA5'; c.lineWidth = 1.2; c.setLineDash([6,4]);
+      for (const E0_w of [0, 1.229]){
+        let pen2 = false; c.beginPath();
+        for (let pH=PH_MIN; pH<=PH_MAX; pH+=0.5){
+          const E = E0_w - S*pH;
+          const E_disp = offRef===null ? E+S*pH : E-offRef;
+          if (E_disp<E_MIN || E_disp>E_MAX){ pen2=false; continue; }
+          const px=x(pH,w), py=y(E_disp,h);
+          if (!pen2){ c.moveTo(px,py); pen2=true; } else c.lineTo(px,py);
+        }
+        c.stroke();
+      }
+      c.setLineDash([]);
+    }
+
+    // Region labels (rotate if narrow)
+    const runs=[]; let runStart=PADL;
+    for (let px=PADL+1; px<=w-PADR; px++){
+      if (px===w-PADR || colDom[px]!==colDom[px-1]){
+        runs.push({name:colDom[px-1], a:runStart, b:px}); runStart=px;
+      }
+    }
+    c.fillStyle='#2C2C2A';
+    c.textAlign='center'; c.textBaseline='middle';
+    for (const r of runs){
+      const wpx = r.b - r.a;
+      if (wpx < 14) continue;
+      if (r.name === 'Ni(OH)2' || r.name === null) continue;
+      const midPx = 0.5*(r.a+r.b);
+      const pH = pHfromPx(midPx,w);
+      const s = speciate(pH, C_Ni, C_Cit, C_N);
+      if (!s) continue;
+      const Ef = E_floor_line(pH,s), Er = E_roof_line(pH,s);
+      const yEf = ydisp(Ef,pH), yEr = ydisp(Er,pH);
+      const cy = 0.5*(Math.max(yEr,PADT)+Math.min(yEf,h-PADB));
+      const text = labelMap[r.name]||r.name;
+      const estW = text.length * 7;
+      if (estW > wpx - 4){
+        c.save(); c.translate(midPx, cy); c.rotate(-Math.PI/2);
+        c.font='500 12px '+fontMain; c.fillText(text, 0, 0); c.restore();
+      } else {
+        const fs = wpx<60 ? 12 : 15;
+        c.font='500 '+fs+'px '+fontMain;
+        c.fillText(text, midPx, cy);
+      }
+    }
+    c.font='500 16px '+fontMain;
+    c.fillText('Ni(OH)₃', x(11,w), y(2.2,h));
+    c.fillText('Ni',      x(7,w),  y(-0.7,h));
+    let oh2x=0, oh2n=0;
+    for (let px=PADL; px<w-PADR; px++){ if (colSolid[px]){ oh2x+=px; oh2n++; } }
+    if (oh2n > 30){
+      const pxm = oh2x/oh2n; const pH = pHfromPx(pxm,w);
+      const s = speciate(pH, C_Ni, C_Cit, C_N);
+      if (s){
+        const Ef = E_floor_line(pH,s), Er = E_roof_line(pH,s);
+        const yEf = ydisp(Ef,pH), yEr = ydisp(Er,pH);
+        c.fillText('Ni(OH)₂', pxm, 0.5*(Math.max(yEr,PADT)+Math.min(yEf,h-PADB)));
+      }
+    }
+    // Title
+    c.font='500 14px '+fontMain; c.textAlign='left'; c.textBaseline='top'; c.fillStyle='#2C2C2A';
+    c.fillText('Ni–NH₃–Citrate–H₂O · 25 °C · C_Ni = '+fmtConc(C_Ni)+' · C_cit = '+fmtConc(C_Cit)+' · C_NH₃,tot = '+fmtConc(C_N), PADL, 6);
+  }
+
+  function update(){
+    const cNiM = Math.pow(10, parseFloat(document.getElementById('cNi').value));
+    const cCM  = Math.pow(10, parseFloat(document.getElementById('cCit').value));
+    const cNM  = Math.pow(10, parseFloat(document.getElementById('cN').value));
+    document.getElementById('cNiOut').textContent = fmtConc(cNiM);
+    document.getElementById('cCitOut').textContent = fmtConc(cCM);
+    document.getElementById('cNOut').textContent  = fmtConc(cNM);
+    draw(cv);
+    document.getElementById('info').textContent = 'Citrate competes with ammonia for the same Ni²⁺ pool. No mixed-ligand ternary complexes assumed.';
+  }
+  ['cNi','cCit','cN','ref','water','paper'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener(el.tagName==='SELECT' || el.type==='checkbox' ? 'change' : 'input', update);
+  });
+  document.getElementById('png').addEventListener('click', function(){
+    const scale = 3;
+    const off = document.createElement('canvas'); off.width = cv.width; off.height = cv.height; draw(off);
+    const hi = document.createElement('canvas'); hi.width = cv.width*scale; hi.height = cv.height*scale;
+    const hc = hi.getContext('2d'); hc.imageSmoothingEnabled = false;
+    hc.drawImage(off, 0, 0, hi.width, hi.height);
+    const url = hi.toDataURL('image/png');
+    const out = document.getElementById('pngOut'); out.innerHTML = '';
+    const img = document.createElement('img'); img.src = url;
+    img.style.maxWidth='100%'; img.style.border='0.5px solid rgba(0,0,0,0.15)';
+    img.style.borderRadius='8px';
+    const note = document.createElement('div');
+    note.style.cssText='font-size:12px;color:#5F5E5A;margin-top:4px';
+    note.textContent = 'Right-click image to save as PNG (3× resolution)';
+    out.appendChild(img); out.appendChild(note);
+  });
+  update();
+})();
+</script>
+</body>
+</html>
